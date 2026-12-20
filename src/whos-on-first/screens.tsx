@@ -36,7 +36,7 @@ export function Lobby({ view, send, hostId, isHost }: { view: View; send: Send; 
                                     </div>
                                 ))}
                         </div>
-                        {me.team !== t && <Button bg={TEAM_COLORS[t]} onClick={() => send({ t: "team", team: t })}>{t < me.team ? "→" : "←"}</Button>}
+                        {me.team === t && <Button bg={TEAM_COLORS[t]} onClick={() => send({ t: "team", team: t === 0 ? 1 : 0 })}>{t === 0 ? "→" : "←"}</Button>}
                     </div>
                 ))}
             </div>
