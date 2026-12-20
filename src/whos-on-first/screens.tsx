@@ -36,7 +36,7 @@ export function Lobby({ view, send, hostId, isHost }: { view: View; send: Send; 
                                     </div>
                                 ))}
                         </div>
-                        {me.team !== t && <Button bg={TEAM_COLORS[t]} onClick={() => send({ t: "team", team: t })}>→</Button>}
+                        {me.team !== t && <Button bg={TEAM_COLORS[t]} onClick={() => send({ t: "team", team: t })}>{t < me.team ? "→" : "←"}</Button>}
                     </div>
                 ))}
             </div>
@@ -126,7 +126,6 @@ function Follow({ view }: { view: View }) {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem" }}>
                 {w.options.map((o, i) => {
                     const res = view.results[i];
-                    const cur = w.current === i;
                     return (
                         <div
                             key={o}
@@ -135,7 +134,7 @@ function Follow({ view }: { view: View }) {
                                 textAlign: "center",
                                 wordBreak: "break-word",
                                 fontWeight: "bold",
-                                background: res === "right" ? "#cfc" : res ? "#fcc" : TEAM_LIGHT[view.active],
+                                background: res === "right" ? "#cfc" : res ? "#ccc" : TEAM_LIGHT[view.active],
                                 opacity: res ? 0.7 : 1,
                             }}
                         >
