@@ -80,6 +80,7 @@ export type View = {
     word: string | null; // cluegiver only
     hasWord: boolean;
     options: string[] | null; // guessers only
+    watch: { options: string[]; current: number | null } | null; // passive team, during play
     results: (Result | null)[];
     last: number | null;
     myGuess: number | null;
@@ -411,6 +412,7 @@ export function viewFor(s: State, pid: string, now: number): View {
         word: inPlay && isGiver && s.current !== null ? s.options[s.current] : null,
         hasWord: s.current !== null,
         options: inPlay && team === s.active && !isGiver ? s.options : null,
+        watch: inPlay && team !== s.active ? { options: s.options, current: s.current } : null,
         results: s.results,
         last: s.last,
         myGuess: s.guesses[pid] ?? null,

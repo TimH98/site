@@ -117,8 +117,36 @@ export function WordEditor({ view, send }: { view: View; send: Send }) {
     );
 }
 
-function BankLabel({ team }: { team: Team }) {
-    return <div style={note("#fff", { textAlign: "center", fontWeight: "bold" })}>Add to {TEAM_NAMES[team]} team's word bank</div>;
+function Follow({ view }: { view: View }) {
+    const w = view.watch;
+    if (!w) return null;
+    return (
+        <div style={note("#fff", { display: "flex", flexDirection: "column", gap: "0.4rem" })}>
+            <div style={{ fontWeight: "bold", textAlign: "center" }}>{view.players.find((p) => p.id === view.cluegiver)?.name ?? TEAM_NAMES[view.active]}'s turn</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem" }}>
+                {w.options.map((o, i) => {
+                    const res = view.results[i];
+                    const cur = w.current === i;
+                    return (
+                        <div
+                            key={o}
+                            style={{
+                                padding: "0.5rem 0.4rem",
+                                textAlign: "center",
+                                wordBreak: "break-word",
+                                fontWeight: "bold",
+                                background: res === "right" ? "#cfc" : res ? "#fcc" : TEAM_LIGHT[view.active],
+                                opacity: res ? 0.7 : 1,
+                            }}
+                        >
+                            {res ? (res === "right" ? "✓ " : "✗ ") : ""}
+                            {o}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
 }
 
 /* ---------- Setup ---------- */
@@ -167,16 +195,7 @@ function Scoreboard({ view }: { view: View }) {
 function Clock({ view, viewAt, total }: { view: View; viewAt: number; total: number }) {
     const now = useNow();
     const left = (view.msLeft ?? 0) - (now - viewAt);
-    return (
-        <>
-            <TimerBar left={left} total={total} team={view.active} />
-            {total === BREAK_MS && (
-                <div style={{ textAlign: "center", fontSize: "1.4rem", fontWeight: "bold", color: "#fff", textShadow: "1px 1px 2px #000" }}>
-                    {Math.max(0, Math.ceil(left / 1000))}
-                </div>
-            )}
-        </>
-    );
+    return <TimerBar left={left} total={total} team={view.active} />;
 }
 
 export function Play({ view, viewAt, send }: { view: View; viewAt: number; send: Send }) {
@@ -189,8 +208,8 @@ export function Play({ view, viewAt, send }: { view: View; viewAt: number; send:
     if (passive) {
         body = (
             <>
-                <BankLabel team={view.team} />
                 <WordEditor view={view} send={send} />
+                <Follow view={view} />
             </>
         );
     } else if (isGiver) {
@@ -247,11 +266,10 @@ export function Between({ view, viewAt, send }: { view: View; viewAt: number; se
     return (
         <Page>
             <Scoreboard view={view} />
+            {!passive && <div style={note("#fff", { textAlign: "center", fontWeight: "bold" })}>{TEAM_NAMES[view.team === 0 ? 1 : 0]} team is adding words...</div>}
             <Clock view={view} viewAt={viewAt} total={BREAK_MS} />
-            {!passive && <div style={note("#fff", { textAlign: "center", fontWeight: "bold" })}>Other team is adding words...</div>}
             {passive && (
                 <>
-                    <BankLabel team={view.team} />
                     <WordEditor view={view} send={send} />
                     <Button
                         bg={view.iSkip ? "#8d8" : "#ff8"}
