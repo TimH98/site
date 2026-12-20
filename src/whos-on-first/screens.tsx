@@ -136,8 +136,12 @@ function Follow({ view }: { view: View }) {
                                 fontWeight: "bold",
                                 background: res === "right" ? "#cfc" : res ? "#ccc" : TEAM_LIGHT[view.active],
                                 opacity: res ? 0.7 : 1,
+                                position: "relative",
                             }}
                         >
+                            {!res && w.votes[i] > 0 && (
+                                <span style={{ position: "absolute", top: 2, right: 6, fontSize: "0.8rem" }}>{w.votes[i]}</span>
+                            )}
                             {res ? (res === "right" ? "✓ " : "✗ ") : ""}
                             {o}
                         </div>
@@ -232,15 +236,21 @@ export function Play({ view, viewAt, send }: { view: View; viewAt: number; send:
                         <Button
                             key={o}
                             bg={used ? "#aaa" : mine ? "#8d8" : TEAM_LIGHT[view.team]}
-                            disabled={used || !view.hasWord || view.myGuess !== null}
+                            disabled={used || !view.hasWord}
                             onClick={() => send({ t: "guess", idx: i })}
                             style={{
                                 padding: "1.2rem 0.4rem",
                                 opacity: used ? 0.55 : 1,
                                 outline: view.last === i ? `3px solid ${res === "right" ? "#2a2" : "#c22"}` : undefined,
                                 wordBreak: "break-word",
+                                position: "relative",
                             }}
                         >
+                            {!used && view.votes[i] > 0 && (
+                                <span style={{ position: "absolute", top: 4, right: 8, fontSize: "0.85rem", fontWeight: "bold" }}>
+                                    {view.votes[i]}
+                                </span>
+                            )}
                             {used ? (res === "right" ? "✓ " : "✗ ") : ""}
                             {o}
                         </Button>

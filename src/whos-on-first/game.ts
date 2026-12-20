@@ -80,10 +80,11 @@ export type View = {
     word: string | null; // cluegiver only
     hasWord: boolean;
     options: string[] | null; // guessers only
-    watch: { options: string[]; current: number | null } | null; // passive team, during play
+    watch: { options: string[]; current: number | null; votes: number[] } | null; // passive team, during play
     results: (Result | null)[];
     last: number | null;
     myGuess: number | null;
+    votes: number[]; // guessers only: how many teammates selected each option
     myWords: string[];
     cut: number;
     locked: number;
@@ -253,9 +254,13 @@ function step(s: State, now: number): boolean {
                     resolve(s, "time", now);
                     return true;
                 }
+                // A guess locks in only once every guesser has selected the same answer.
                 if (gs.length && gs.every((p) => p.id in s.guesses)) {
-                    resolve(s, "right", now);
-                    return true;
+                    const first = s.guesses[gs[0].id];
+                    if (gs.every((p) => s.guesses[p.id] === first)) {
+                        resolve(s, first === s.current ? "right" : "wrong", now);
+                        return true;
+                    }
                 }
             } else if (s.nextAt !== null && now >= s.nextAt) {
                 afterReveal(s, now);
@@ -362,11 +367,9 @@ export function reduce(prev: State, a: Action, pid: string, now: number): State 
                 s.current !== null &&
                 me.team === s.active &&
                 pid !== s.cluegiver &&
-                !(pid in s.guesses) &&
                 s.results[a.idx] === null
             ) {
                 s.guesses[pid] = a.idx;
-                if (a.idx !== s.current) resolve(s, "wrong", now);
             }
             break;
         case "skip":
@@ -396,6 +399,7 @@ export function viewFor(s: State, pid: string, now: number): View {
     const team = me.team;
     const isGiver = s.cluegiver === pid;
     const inPlay = s.phase === "play";
+    const votes = s.options.map((_, i) => guessers(s).filter((p) => s.guesses[p.id] === i).length);
     return {
         me: pid,
         team,
@@ -412,10 +416,11 @@ export function viewFor(s: State, pid: string, now: number): View {
         word: inPlay && isGiver && s.current !== null ? s.options[s.current] : null,
         hasWord: s.current !== null,
         options: inPlay && team === s.active && !isGiver ? s.options : null,
-        watch: inPlay && team !== s.active ? { options: s.options, current: s.current } : null,
+        watch: inPlay && team !== s.active ? { options: s.options, current: s.current, votes } : null,
         results: s.results,
         last: s.last,
         myGuess: s.guesses[pid] ?? null,
+        votes: inPlay && team === s.active && !isGiver ? votes : [],
         myWords: s.words[team],
         cut: s.bankSize[team],
         locked: lockedFor(s, team),
