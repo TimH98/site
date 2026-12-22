@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Action, BREAK_MS, TEAM_COLORS, TEAM_LIGHT, TEAM_NAMES, Team, View, WORD_MS } from "./game";
+import { Action, BANK_GROWTH, BREAK_MS, TEAM_COLORS, TEAM_LIGHT, TEAM_NAMES, Team, View, WORD_MS } from "./game";
 import { Button, note, Page, TeamTag, TimerBar, useNow } from "./ui";
 
 type Send = (a: Action) => void;
@@ -65,7 +65,7 @@ const iconBtn = (disabled?: boolean) => ({
     opacity: disabled ? 0.3 : 1,
 });
 
-export function WordEditor({ view, send }: { view: View; send: Send }) {
+export function WordEditor({ view, send, nextLabel = "Next Round" }: { view: View; send: Send; nextLabel?: string }) {
     const [text, setText] = useState("");
     const { myWords: words, locked, cut, editable } = view;
     const submit = (e: FormEvent) => {
@@ -91,28 +91,46 @@ export function WordEditor({ view, send }: { view: View; send: Send }) {
                     </Button>
                 </form>
             )}
-            {words.map((w, i) => (
-                <div key={w}>
-                    {i === cut && i > 0 && <div style={{ borderTop: "2px dashed #0006", margin: "0.4rem 0" }} />}
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "0.3rem",
-                            opacity: i < locked ? 0.6 : 1,
-                        }}
-                    >
-                        <span style={{ flex: 1, fontSize: "1.1rem", fontWeight: "bold" }}>{w}</span>
-                        {editable && i >= locked && (
-                            <>
-                                <button style={iconBtn(i === locked)} disabled={i === locked} onClick={() => send({ t: "move", idx: i, dir: -1 })}>↑</button>
-                                <button style={iconBtn(i === words.length - 1)} disabled={i === words.length - 1} onClick={() => send({ t: "move", idx: i, dir: 1 })}>↓</button>
-                                <button style={iconBtn()} onClick={() => send({ t: "del", idx: i })}>✕</button>
-                            </>
-                        )}
+            {words.map((w, i) => {
+                return (
+                    <div key={w}>
+                        {i === cut && i > 0 && <Divider label={nextLabel} />}
+                        {i === cut + BANK_GROWTH && <Divider />}
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.3rem",
+                                opacity: i < locked ? 0.6 : 1,
+                            }}
+                        >
+                            <span style={{ flex: 1, fontSize: "1.1rem", fontWeight: "bold" }}>{w}</span>
+                            {editable && i >= locked && (
+                                <>
+                                    <button style={iconBtn(i === locked)} disabled={i === locked} onClick={() => send({ t: "move", idx: i, dir: -1 })}>↑</button>
+                                    <button style={iconBtn(i === words.length - 1)} disabled={i === words.length - 1} onClick={() => send({ t: "move", idx: i, dir: 1 })}>↓</button>
+                                    <button style={iconBtn()} onClick={() => send({ t: "del", idx: i })}>✕</button>
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
-            ))}
+                );
+            })}
+        </div>
+    );
+}
+
+function Divider({ label }: { label?: string }) {
+    const line = <div style={{ flex: 1, borderTop: "2px dashed #0006" }} />;
+    return (
+        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", margin: "0.4rem 0", fontSize: "0.75rem", color: "#000a" }}>
+            {line}
+            {label && (
+                <>
+                    {label}
+                    {line}
+                </>
+            )}
         </div>
     );
 }
@@ -176,7 +194,7 @@ export function Setup({ view, send }: { view: View; send: Send }) {
 
 /* ---------- Play ---------- */
 
-function Scoreboard({ view }: { view: View }) {
+function TeamBar({ view }: { view: View }) {
     return (
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "stretch" }}>
             {([0, 1] as Team[]).map((t) => (
@@ -188,7 +206,7 @@ function Scoreboard({ view }: { view: View }) {
                         outline: view.team === t ? "3px solid #fff" : undefined,
                     }}
                 >
-                    {view.scores[t]}
+                    {TEAM_NAMES[t]}
                 </div>
             ))}
         </div>
@@ -262,7 +280,7 @@ export function Play({ view, viewAt, send }: { view: View; viewAt: number; send:
 
     return (
         <Page>
-            <Scoreboard view={view} />
+            <TeamBar view={view} />
             {view.hasWord && <Clock view={view} viewAt={viewAt} total={WORD_MS} />}
             {body}
         </Page>
@@ -274,20 +292,23 @@ export function Between({ view, viewAt, send }: { view: View; viewAt: number; se
     const future = view.myWords.length - view.cut;
     return (
         <Page>
-            <Scoreboard view={view} />
-            {!passive && <div style={note("#fff", { textAlign: "center", fontWeight: "bold" })}>{TEAM_NAMES[view.team === 0 ? 1 : 0]} team is adding words...</div>}
+            <TeamBar view={view} />
+            {!passive && (
+                <div style={note("#fff", { textAlign: "center", fontWeight: "bold" })}>
+                    Waiting for {TEAM_NAMES[view.team === 0 ? 1 : 0]} team to add words
+                </div>
+            )}
             <Clock view={view} viewAt={viewAt} total={BREAK_MS} />
+            {/* The active team's next bank is already fixed, so new words they add land in the round after next. */}
+            <WordEditor view={view} send={send} nextLabel={passive ? "Next Round" : "Round After Next"} />
             {passive && (
-                <>
-                    <WordEditor view={view} send={send} />
-                    <Button
-                        bg={view.iSkip ? "#8d8" : "#ff8"}
-                        disabled={future < 2 && !view.iSkip}
-                        onClick={() => send({ t: "skip" })}
-                    >
-                        {view.iSkip ? "✓ " : ""}Skip {view.skipCount}/{view.teamSize}
-                    </Button>
-                </>
+                <Button
+                    bg={view.iSkip ? "#8d8" : "#ff8"}
+                    disabled={future < 2 && !view.iSkip}
+                    onClick={() => send({ t: "skip" })}
+                >
+                    {view.iSkip ? "✓ " : ""}Skip {view.skipCount}/{view.teamSize}
+                </Button>
             )}
         </Page>
     );
@@ -299,7 +320,31 @@ export function Over({ view, send }: { view: View; send: Send }) {
             <TeamTag team={view.winner!}>
                 {TEAM_NAMES[view.winner!]} wins! {view.winner === view.team ? "🏆" : ""}
             </TeamTag>
-            <Scoreboard view={view} />
+            {view.banks && (
+                <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
+                    {([0, 1] as Team[]).map((t) => (
+                        <div key={t} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                            <TeamTag team={t}>{TEAM_NAMES[t]}'s words</TeamTag>
+                            {view.banks![t].map((w, i) => {
+                                const used = i < view.need[t];
+                                return (
+                                    <div
+                                        key={i}
+                                        style={note(used ? TEAM_LIGHT[t] : "#ddd", {
+                                            textAlign: "center",
+                                            wordBreak: "break-word",
+                                            opacity: used ? 1 : 0.6,
+                                            fontStyle: used ? undefined : "italic",
+                                        })}
+                                    >
+                                        {w}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+            )}
             <Button onClick={() => send({ t: "again" })}>Play Again</Button>
         </Page>
     );

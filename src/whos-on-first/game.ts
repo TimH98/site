@@ -7,9 +7,9 @@ export const TEAM_LIGHT = ["#fdd", "#dde8ff"];
 
 export const WORD_MS = 10000;
 export const REVEAL_MS = 2000;
-export const BREAK_MS = 60000;
-export const WIN_SCORE = 3;
-export const MAX_WORD_LEN = 30;
+export const BREAK_MS = 30000;
+export const MAX_WORD_LEN = 40;
+export const BANK_GROWTH = 2; // words added to a team's bank after each of its rounds
 
 export type Phase = "lobby" | "setup" | "play" | "between" | "over";
 export type Result = "right" | "wrong" | "time";
@@ -34,7 +34,6 @@ export type State = {
     teamReady: [boolean, boolean];
     round: number;
     active: Team;
-    scores: [number, number];
     giverIdx: [number, number];
     cluegiver: string | null;
     options: string[];
@@ -70,7 +69,6 @@ export type View = {
     players: Player[];
     phase: Phase;
     first: Team;
-    scores: [number, number];
     round: number;
     active: Team;
     cluegiver: string | null;
@@ -86,6 +84,7 @@ export type View = {
     myGuess: number | null;
     votes: number[]; // guessers only: how many teammates selected each option
     myWords: string[];
+    banks: [string[], string[]] | null; // all words from both teams, revealed only once the game is over; the first need[t] were used
     cut: number;
     locked: number;
     editable: boolean;
@@ -108,7 +107,6 @@ export function newState(): State {
         teamReady: [false, false],
         round: 0,
         active: 0,
-        scores: [0, 0],
         giverIdx: [0, 0],
         cluegiver: null,
         options: [],
@@ -138,7 +136,8 @@ function lockedFor(s: State, t: Team) {
 
 function canEdit(s: State, t: Team) {
     if (s.phase === "setup") return !s.teamReady[t];
-    if (s.phase === "play" || s.phase === "between") return t !== s.active;
+    if (s.phase === "play") return t !== s.active;
+    if (s.phase === "between") return true; // both teams may add words during the break
     return false;
 }
 
@@ -147,7 +146,6 @@ function startGame(s: State) {
     s.first = Math.random() < 0.5 ? 0 : 1;
     s.words = [[], []];
     s.teamReady = [false, false];
-    s.scores = [0, 0];
     s.giverIdx = [0, 0];
     s.winner = null;
     // The first team guesses a bank of 3 (written by the other team);
@@ -193,15 +191,15 @@ function resolve(s: State, result: Result, now: number) {
     s.current = null;
     s.deadline = null;
     s.guesses = {};
-    if (result !== "right") s.scores[(1 - s.active) as Team]++;
+    // A single miss (wrong answer or timeout) ends the game; the other team wins.
+    if (result !== "right") s.winner = (1 - s.active) as Team;
     s.nextAt = now + REVEAL_MS;
 }
 
 function afterReveal(s: State, now: number) {
     s.nextAt = null;
-    if (s.scores[0] >= WIN_SCORE || s.scores[1] >= WIN_SCORE) {
+    if (s.winner !== null) {
         s.phase = "over";
-        s.winner = s.scores[0] >= WIN_SCORE ? 0 : 1;
         return;
     }
     const resolved = s.results.filter((r) => r !== null).length;
@@ -217,7 +215,7 @@ function afterReveal(s: State, now: number) {
 
 function endBetween(s: State) {
     const author = (1 - s.active) as Team;
-    s.bankSize[author] = Math.min(s.words[author].length, s.bankSize[author] + 2);
+    s.bankSize[author] = Math.min(s.words[author].length, s.bankSize[author] + BANK_GROWTH);
     s.active = author;
     s.round++;
     beginRound(s);
@@ -406,7 +404,6 @@ export function viewFor(s: State, pid: string, now: number): View {
         players: s.players,
         phase: s.phase,
         first: s.first,
-        scores: s.scores,
         round: s.round,
         active: s.active,
         cluegiver: s.cluegiver,
@@ -422,6 +419,7 @@ export function viewFor(s: State, pid: string, now: number): View {
         myGuess: s.guesses[pid] ?? null,
         votes: inPlay && team === s.active && !isGiver ? votes : [],
         myWords: s.words[team],
+        banks: s.phase === "over" ? s.words : null,
         cut: s.bankSize[team],
         locked: lockedFor(s, team),
         editable: canEdit(s, team),
