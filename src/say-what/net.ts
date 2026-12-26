@@ -5,16 +5,16 @@ import { Action, newState, reduce, State, tick, View, viewFor } from "./game";
 export type Mode = { kind: "host" } | { kind: "join"; hostId: string };
 export type Status = "connecting" | "connected" | "closed" | "rejected" | "error";
 
-const PREFIX = "wof-";
+const PREFIX = "sw-";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 // Stable per-tab identity so a dropped player can rejoin as themselves.
 function playerId(): string {
     try {
-        let id = sessionStorage.getItem("wof-id");
+        let id = sessionStorage.getItem("sw-id");
         if (!id) {
             id = Math.random().toString(36).slice(2, 10);
-            sessionStorage.setItem("wof-id", id);
+            sessionStorage.setItem("sw-id", id);
         }
         return id;
     } catch {

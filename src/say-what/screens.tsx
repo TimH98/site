@@ -6,7 +6,7 @@ import { Button, note, Page, TeamTag, TimerBar, useNow } from "./ui";
 type Send = (a: Action) => void;
 
 export function joinUrl(hostId: string) {
-    return `${window.location.href.split("#")[0]}#/whosonfirst?join=${hostId}`;
+    return `${window.location.href.split("#")[0]}#/say-what?join=${hostId}`;
 }
 
 /* ---------- Lobby ---------- */
@@ -46,7 +46,7 @@ export function Lobby({ view, send, hostId, isHost }: { view: View; send: Send; 
             {isHost && hostId && (
                 <div style={{ ...note("#fff"), alignSelf: "center", textAlign: "center" }}>
                     {qr && <img src={qr} alt="Join QR code" style={{ width: 240, height: 240, display: "block" }} />}
-                    <div style={{ fontWeight: "bold", letterSpacing: "0.2em" }}>{hostId.replace("wof-", "")}</div>
+                    <div style={{ fontWeight: "bold", letterSpacing: "0.2em" }}>{hostId.replace("sw-", "")}</div>
                 </div>
             )}
         </Page>

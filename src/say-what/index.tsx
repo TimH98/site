@@ -6,7 +6,7 @@ import { Button, note, Page } from "./ui";
 
 function readName() {
     try {
-        return localStorage.getItem("wof-name") || "";
+        return localStorage.getItem("sw-name") || "";
     } catch {
         return "";
     }
@@ -19,7 +19,7 @@ function Entry({ joining, onSubmit }: { joining: boolean; onSubmit: (name: strin
         const n = name.trim();
         if (!n) return;
         try {
-            localStorage.setItem("wof-name", n);
+            localStorage.setItem("sw-name", n);
         } catch {}
         onSubmit(n);
     };
@@ -88,7 +88,7 @@ function Session({ mode, name }: { mode: Mode; name: string }) {
     );
 }
 
-export default function WhosOnFirst() {
+export default function SayWhat() {
     const [params] = useSearchParams();
     const joinId = params.get("join");
     const [name, setName] = useState<string | null>(null);

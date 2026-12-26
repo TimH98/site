@@ -14,7 +14,7 @@ import ColorCue from './color-cue';
 import Build from './four-words/build';
 import Solve from './four-words/solve';
 import FourWordsAbout from './four-words/about';
-import WhosOnFirst from './whos-on-first';
+import SayWhat from './say-what';
 
 function App() {
   return (
@@ -31,7 +31,7 @@ function App() {
         <Route path="/four-words" element={<FourWordsAbout />} />
         <Route path="/four-words/build" element={<Build />} />
         <Route path="/four-words/play" element={<Solve />} />
-        <Route path="/whosonfirst" element={<WhosOnFirst />} />
+        <Route path="/say-what" element={<SayWhat />} />
         <Route path="/color-cue" element={<ColorCue />} />
         <Route path="/lyric-cloud" element={<LyricCloud />} />
         <Route path="/evo" element={<Evo />} />
