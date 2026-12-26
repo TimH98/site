@@ -328,7 +328,7 @@ export function reduce(prev: State, a: Action, pid: string, now: number): State 
             if (!me || !canEdit(s, me.team)) break;
             const w = a.word.trim().replace(/\s+/g, " ").slice(0, MAX_WORD_LEN);
             const list = s.words[me.team];
-            if (w && !list.some((x) => x.toLowerCase() === w.toLowerCase())) list.push(w);
+            if (w && !list.some((x) => x === w)) list.push(w);
             break;
         }
         case "del": {
